@@ -6,3 +6,6 @@ __pycache__/
 .cache/
 feedback/*.json
 .streamlit/secrets.toml
+chunks.json
+knowledge_graph/triplets.jsonl
+.pytest_cache/

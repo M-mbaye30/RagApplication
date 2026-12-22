@@ -37,7 +37,7 @@ with col1:
 
     **2a. Recherche hybride (vectorielle + BM25)**
 
-    La question est transformée en vecteur (`all-MiniLM-L6-v2`) puis comparée aux chunks indexés
+    La question est transformée en vecteur (`multilingual-e5-small`) puis comparée aux chunks indexés
     dans ChromaDB. En parallèle, une recherche BM25 lexicale est effectuée. Les deux listes sont
     fusionnées par **Reciprocal Rank Fusion (RRF)**.
 
@@ -47,19 +47,14 @@ with col1:
     (ex : "DPBEP", "PIB", "dette") et remonte leur voisinage jusqu'à **2 sauts** pour récupérer
     les relations structurelles indirectes.
 
-    **3. Re-classement CrossEncoder**
+    **3. Fusion des contextes**
 
-    Les passages fusionnés sont re-évalués par `ms-marco-MiniLM-L-6-v2`, qui ne garde que les
-    3 meilleurs résultats.
-
-    **4. Fusion des contextes**
-
-    Les passages vectoriels (top 3) et le contexte structurel du graphe sont combinés dans un
+    Les passages vectoriels (top 5) et le contexte structurel du graphe sont combinés dans un
     prompt unique envoyé au LLM.
 
-    **5. Génération en streaming**
+    **4. Génération en streaming**
 
-    GPT-4o-mini génère la réponse en temps réel, en s'appuyant sur les deux sources.
+    Le modèle OpenAI configuré génère la réponse en temps réel, en s'appuyant sur les deux sources.
     """)
 
 with col2:
@@ -67,7 +62,7 @@ with col2:
     st.markdown("""
     **Infrastructure backend**
     - Python 3.12 comme langage principal
-    - FastAPI pour le service de re-classement
+    - FastAPI pour l'API REST
     - ChromaDB comme base de données vectorielle persistante
     - Sentence Transformers pour les embeddings
     - **NetworkX** pour la gestion du graphe de connaissances
@@ -77,9 +72,8 @@ with col2:
     - CSS personnalisé pour l'expérience visuelle
 
     **Intelligence artificielle**
-    - OpenAI GPT-4o-mini pour la génération de réponses
+    - OpenAI pour la génération de réponses
     - Sentence Transformers pour la compréhension sémantique
-    - CrossEncoder pour l'optimisation de pertinence
     - **GPT-4o-mini** pour l'extraction des triplets du graphe
 
     **Sécurité**
@@ -179,10 +173,9 @@ Voici le cheminement complet d'une question depuis sa saisie jusqu'à l'affichag
 3. **Reformulation** : La question est rendue autonome si elle dépend de l'historique
 4. **GraphRAG** : Entity matching + traversal 2-hops sur le graphe (JSON lookup, aucun appel API)
 5. **Recherche hybride** : BM25 + recherche vectorielle → fusion RRF (top 15)
-6. **Re-classement CrossEncoder** : Sélection des 3 meilleurs passages
-7. **Fusion contextes** : Passages vectoriels + triplets du graphe assemblés dans `<CONTEXT>`
-8. **Génération GPT-4o-mini** : Réponse en streaming
-9. **Affichage sources** : Cartes sources vectorielles + carte GraphRAG repliable
+6. **Fusion contextes** : Passages vectoriels + triplets du graphe assemblés dans `<CONTEXT>`
+7. **Génération** : Réponse en streaming
+8. **Affichage sources** : Cartes sources vectorielles + carte GraphRAG repliable
 """)
 
 st.markdown("---")
@@ -192,17 +185,17 @@ st.header("Métriques du système")
 
 col1, col2, col3, col4 = st.columns(4)
 with col1:
-    st.metric("Chunks indexés", "607")
+    st.metric("Chunks indexés", "493")
     st.caption("Passages documentaires dans ChromaDB")
 with col2:
     st.metric("Dimension embedding", "384")
-    st.caption("Vecteurs all-MiniLM-L6-v2")
+    st.caption("Vecteurs multilingual-e5-small")
 with col3:
     st.metric("Top K hybride", "15")
-    st.caption("Passages récupérés avant reranking")
+    st.caption("Passages par moteur, avant fusion")
 with col4:
-    st.metric("Top K final", "3")
-    st.caption("Passages après CrossEncoder")
+    st.metric("Top K final", "5")
+    st.caption("Passages transmis au modèle")
 
 st.markdown("---")
 
@@ -210,25 +203,20 @@ st.markdown("---")
 st.header("Évaluation et performance")
 
 st.markdown("""
-Le système a été évalué avec la méthodologie **LLM-as-a-Judge** via le framework RAGAS.
-
-**Résultats obtenus (pipeline vectoriel seul)**
+La recherche est évaluée sur 26 questions en français (10 sur des tableaux, 16 sur du texte), dont la
+page et la valeur attendues ont été relevées dans les PDF. On mesure si le bon passage figure parmi
+ceux transmis au modèle de langage.
 """)
 
-col1, col2, col3, col4 = st.columns(4)
+col1, col2 = st.columns(2)
 with col1:
-    st.metric("Fidélité", "0.83", help="Cohérence factuelle entre la réponse et le contexte récupéré")
+    st.metric("Version initiale", "17 / 26", help="3 passages : MiniLM anglais, re-classement ms-marco")
 with col2:
-    st.metric("Pertinence réponse", "0.65", help="Adéquation de la réponse à la question posée")
-with col3:
-    st.metric("Précision contexte", "0.50", help="Pertinence des documents récupérés dans le Top K")
-with col4:
-    st.metric("Rappel contexte", "N/A", help="Non significatif sur ce dataset synthétique")
+    st.metric("Version actuelle", "25 / 26", help="5 passages : tableaux structurés, BM25 français, E5 multilingue")
 
 st.markdown("""
-Le score de fidélité de **0.83** indique que le système génère des réponses factuellement cohérentes
-dans plus de 8 cas sur 10. L'ajout du GraphRAG est attendu d'améliorer la pertinence des réponses
-sur les questions impliquant plusieurs concepts liés (relations indirectes).
+Avec 3 passages seulement, la version actuelle trouve 23 réponses sur 26. Ce jeu de questions est petit et
+a servi à choisir la configuration : il mesure la recherche, pas la qualité rédactionnelle des réponses.
 """)
 
 st.markdown("---")
@@ -266,5 +254,5 @@ connaissances.
 
 **Technologies** : Python · Streamlit · ChromaDB · OpenAI · NetworkX · Sentence Transformers
 
-**Année** : 2024-2025
+**Année** : 2025-2026
 """)

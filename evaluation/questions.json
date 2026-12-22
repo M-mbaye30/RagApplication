@@ -1,0 +1,332 @@
+[
+  {
+    "id": 1,
+    "type": "tableau",
+    "question": "Quel est le déficit budgétaire prévu pour 2026 ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      43,
+      85
+    ],
+    "expected_any": [
+      "1 156,3"
+    ]
+  },
+  {
+    "id": 2,
+    "type": "tableau",
+    "question": "Quel est le PIB nominal prévu pour 2027 ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      43,
+      85
+    ],
+    "expected_any": [
+      "24 837,9"
+    ]
+  },
+  {
+    "id": 3,
+    "type": "tableau",
+    "question": "À combien s'élèvent les recettes fiscales prévues en 2028 ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      42,
+      85
+    ],
+    "expected_any": [
+      "5 276,5"
+    ]
+  },
+  {
+    "id": 4,
+    "type": "tableau",
+    "question": "Quel est le montant des dépenses de personnel prévu en 2027 ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      42,
+      85
+    ],
+    "expected_any": [
+      "1 603,3"
+    ]
+  },
+  {
+    "id": 5,
+    "type": "tableau",
+    "question": "Combien l'État paiera-t-il d'intérêts de la dette en 2026 ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      42,
+      45,
+      85
+    ],
+    "expected_any": [
+      "1 369,0",
+      "1 010,91"
+    ]
+  },
+  {
+    "id": 6,
+    "type": "tableau",
+    "question": "Quel est le service total de la dette extérieure en 2026 ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      45
+    ],
+    "expected_any": [
+      "2 552,17"
+    ]
+  },
+  {
+    "id": 7,
+    "type": "tableau",
+    "question": "Quel est l'amortissement de la dette prévu en 2028 ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      43,
+      45
+    ],
+    "expected_any": [
+      "2736,1",
+      "2 736,1",
+      "2 736,08"
+    ]
+  },
+  {
+    "id": 8,
+    "type": "tableau",
+    "question": "Quel budget est prévu en 2026 pour l'axe Capital humain de qualité et équité sociale ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      46
+    ],
+    "expected_any": [
+      "2 143,5"
+    ]
+  },
+  {
+    "id": 9,
+    "type": "tableau",
+    "question": "Quel est le taux de réalisation des recettes fiscales en 2024 ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      18
+    ],
+    "expected_any": [
+      "101,99"
+    ]
+  },
+  {
+    "id": 10,
+    "type": "tableau",
+    "question": "Quel est le déficit en pourcentage du PIB prévu pour 2028 ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      43,
+      85
+    ],
+    "expected_any": [
+      "-3,0%"
+    ]
+  },
+  {
+    "id": 11,
+    "type": "prose",
+    "question": "Quelle croissance économique est attendue en moyenne sur 2026-2028 ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      16
+    ],
+    "expected_any": [
+      "5,5%"
+    ]
+  },
+  {
+    "id": 12,
+    "type": "prose",
+    "question": "De combien le PIB réel a-t-il augmenté en 2024 ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      9
+    ],
+    "expected_any": [
+      "6,1%"
+    ]
+  },
+  {
+    "id": 13,
+    "type": "prose",
+    "question": "Quel est le principal taux directeur de la BCEAO ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      8
+    ],
+    "expected_any": [
+      "3,5%"
+    ]
+  },
+  {
+    "id": 14,
+    "type": "prose",
+    "question": "Quel niveau la pression fiscale doit-elle atteindre en 2028 ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      17
+    ],
+    "expected_any": [
+      "19,7%"
+    ]
+  },
+  {
+    "id": 15,
+    "type": "prose",
+    "question": "À combien le déficit budgétaire de 2025 a-t-il été révisé ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      23,
+      24
+    ],
+    "expected_any": [
+      "1 695,9"
+    ]
+  },
+  {
+    "id": 16,
+    "type": "prose",
+    "question": "Combien d'actions contient le plan de rationalisation des dépenses publiques ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      32
+    ],
+    "expected_any": [
+      "31 actions"
+    ]
+  },
+  {
+    "id": 17,
+    "type": "prose",
+    "question": "Comment les recettes d'hydrocarbures sont-elles réparties entre le budget général et les fonds ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      46
+    ],
+    "expected_any": [
+      "90%"
+    ]
+  },
+  {
+    "id": 18,
+    "type": "prose",
+    "question": "Dans quels domaines le gouvernement veut-il utiliser l'intelligence artificielle ?",
+    "source": "DPBEP-2026-2028.pdf",
+    "pages": [
+      41
+    ],
+    "expected_any": [
+      "télémédecine",
+      "automatisation des procédures"
+    ]
+  },
+  {
+    "id": 19,
+    "type": "prose",
+    "question": "Quel est l'encours de la dette publique à fin décembre 2024 ?",
+    "source": "strategie-de-gestion-de-la-dette-a-moyen-terme-2026-2028.pdf",
+    "pages": [
+      5
+    ],
+    "expected_any": [
+      "23 666,8"
+    ]
+  },
+  {
+    "id": 20,
+    "type": "prose",
+    "question": "Quelle part de la dette est libellée en devises étrangères ?",
+    "source": "strategie-de-gestion-de-la-dette-a-moyen-terme-2026-2028.pdf",
+    "pages": [
+      8,
+      5
+    ],
+    "expected_any": [
+      "68,3%"
+    ]
+  },
+  {
+    "id": 21,
+    "type": "prose",
+    "question": "Quelle stratégie de gestion de la dette est recommandée ?",
+    "source": "strategie-de-gestion-de-la-dette-a-moyen-terme-2026-2028.pdf",
+    "pages": [
+      15,
+      16
+    ],
+    "expected_any": [
+      "S3"
+    ]
+  },
+  {
+    "id": 22,
+    "type": "prose",
+    "question": "Quel est le coût moyen pondéré de la dette ?",
+    "source": "strategie-de-gestion-de-la-dette-a-moyen-terme-2026-2028.pdf",
+    "pages": [
+      9
+    ],
+    "expected_any": [
+      "4,3%"
+    ]
+  },
+  {
+    "id": 23,
+    "type": "prose",
+    "question": "Quelle est la maturité moyenne de la dette intérieure ?",
+    "source": "strategie-de-gestion-de-la-dette-a-moyen-terme-2026-2028.pdf",
+    "pages": [
+      9
+    ],
+    "expected_any": [
+      "3,2 ans"
+    ]
+  },
+  {
+    "id": 24,
+    "type": "prose",
+    "question": "Quelle part de la dette est à taux variable ?",
+    "source": "strategie-de-gestion-de-la-dette-a-moyen-terme-2026-2028.pdf",
+    "pages": [
+      8,
+      10
+    ],
+    "expected_any": [
+      "20%"
+    ]
+  },
+  {
+    "id": 25,
+    "type": "prose",
+    "question": "Que prévoit la stratégie en l'absence de programme avec le FMI ?",
+    "source": "strategie-de-gestion-de-la-dette-a-moyen-terme-2026-2028.pdf",
+    "pages": [
+      13
+    ],
+    "expected_any": [
+      "40% de ressources",
+      "pessimiste"
+    ]
+  },
+  {
+    "id": 26,
+    "type": "prose",
+    "question": "Quels chocs ont été simulés sur le dollar et les taux d'intérêt ?",
+    "source": "strategie-de-gestion-de-la-dette-a-moyen-terme-2026-2028.pdf",
+    "pages": [
+      11
+    ],
+    "expected_any": [
+      "Appréciation du dollar",
+      "100 points de base"
+    ]
+  }
+]

@@ -2,7 +2,6 @@
 
 import json
 import os
-import sys
 import time
 from datetime import datetime
 from html import escape as html_escape
@@ -16,11 +15,10 @@ from src.chromadb_compat import chromadb
 from src.config import Config
 
 # Import modules RAG
-from src.rag.embeddings import generate_embedding
-from src.rag.retrieval import extract_metadata_from_query, rerank_documents
+from src.rag.search import retrieve
 from src.rag.generation import generate_response_stream
 from src.rag.intent import detect_small_talk
-from src.rag.hybrid_search import BM25Index, reciprocal_rank_fusion
+from src.rag.hybrid_search import BM25Index
 from src.rag.query_rewriter import rewrite_query
 from src.rag.graph_retrieval import retrieve_graph_context, get_graph_stats
 from src.monitoring import get_logger
@@ -347,12 +345,9 @@ client = get_chroma_client()
 if not client:
     st.stop()
 
-# Créer ou récupérer la collection
+# Collection construite par scripts/index_documents.py
 try:
-    collection = client.get_or_create_collection(
-        name=Config.COLLECTION_NAME,
-        metadata={"description": "Documents PDF du Sénégal"}
-    )
+    collection = client.get_collection(Config.COLLECTION_NAME)
 except Exception as e:
     st.error(f"Erreur lors de l'initialisation : {e}")
     st.stop()
@@ -378,19 +373,11 @@ bm25_index = build_bm25_index(collection)
 def retrieve_context_advanced(
     query: str,
     collection,
-    k: int = 15,
     progress_placeholder=None,
 ) -> List[Dict]:
     """Recherche hybride (vectorielle + BM25) + reranking avec indicateur de progression."""
 
-    steps = [
-        "Reformulation Terminée",
-        "Récupération Hybride Terminée",
-        "Re-classement Terminé",
-        "Génération Terminée",
-    ]
-
-    STEP_LABELS = ["Reformulation", "Recherche hybride", "Re-classement", "Génération"]
+    STEP_LABELS = ["Reformulation", "Recherche hybride", "Génération"]
 
     def update_progress(current_step_index):
         if not progress_placeholder:
@@ -407,74 +394,24 @@ def retrieve_context_advanced(
         html += '</div>'
         progress_placeholder.markdown(html, unsafe_allow_html=True)
 
-    # Étape 1 : Embedding de la requête (reformulation déjà faite en amont)
-    update_progress(0)
-    query_vector = generate_embedding(query)
-    if not query_vector:
-        st.error("Impossible de traiter la requête")
-        return []
-
-    # Étape 2 : Recherche hybride (vectorielle + BM25 → RRF)
-    update_progress(1)
     try:
-        results = collection.query(
-            query_embeddings=[query_vector],
-            n_results=k,
-            include=["documents", "metadatas", "distances"],
-        )
-        vector_docs = []
-        if results and results["documents"] and len(results["documents"][0]) > 0:
-            for i, doc in enumerate(results["documents"][0]):
-                distance = results["distances"][0][i] if results["distances"] else None
-                if distance is not None and distance > Config.SIMILARITY_THRESHOLD:
-                    continue
-                vector_docs.append({
-                    "content": doc,
-                    "metadata": results["metadatas"][0][i] if results["metadatas"] else {},
-                    "distance": distance,
-                })
+        return retrieve(query, collection, bm25_index, on_step=update_progress)
     except Exception as e:
-        st.error(f"Erreur lors de la recherche vectorielle : {e}")
+        logger.exception("retrieval")
+        st.error(f"Erreur lors de la recherche : {e}")
         return []
-
-    # BM25 search + fusion RRF
-    if bm25_index is not None:
-        bm25_docs = bm25_index.search(query, k=k)
-        fused_docs = reciprocal_rank_fusion(vector_docs, bm25_docs)
-    else:
-        fused_docs = vector_docs
-
-    if not fused_docs:
-        return []
-
-    # Étape 3 : Reranking sur le top 10 fusionné
-    update_progress(2)
-    top_fused = fused_docs[:10]
-    documents_content = [doc["content"] for doc in top_fused]
-    doc_to_metadata = {doc["content"]: doc.get("metadata", {}) for doc in top_fused}
-    reranked = rerank_documents(query, documents_content, Config.RERANKER_URL)
-
-    return [
-        {
-            "document": item.get("document", ""),
-            "score": float(item.get("score", 0.0)),
-            "metadata": doc_to_metadata.get(item.get("document", ""), {}),
-        }
-        for item in reranked
-    ]
 
 
 def display_source_cards(sources: List[Dict]):
     st.markdown('<p class="source-section-title">Sources consultées</p>', unsafe_allow_html=True)
     for i, source in enumerate(sources, 1):
         doc      = source["document"]
-        score    = source["score"]
         metadata = source["metadata"]
         filename = metadata.get("source", "Document")
         short_name = filename.split("/")[-1].replace(".pdf", "").replace("_", " ")
         page_num   = metadata.get("page", "—")
         preview = doc[:180].strip() + ("…" if len(doc) > 180 else "")
-        score_label = "Score élevé" if score >= 5 else "Score modéré" if score >= 2 else "Score faible"
+        kind = "Tableau" if metadata.get("type") == "table" else "Texte"
 
         st.markdown(f"""
         <details class="source-compact-card">
@@ -485,14 +422,13 @@ def display_source_cards(sources: List[Dict]):
                             <span class="source-num">{i}</span>
                             <span class="source-filename">{short_name}</span>
                         </div>
-                        <div class="source-meta-line">Page {page_num} • {score_label}</div>
+                        <div class="source-meta-line">Page {page_num} • {kind}</div>
                         <div class="source-preview">{preview}</div>
                     </div>
-                    <span class="source-score">{score:.2f}</span>
                 </div>
             </summary>
             <div class="source-compact-card-body">
-                <div class="source-detail-meta">{short_name} • Page {page_num} • Score {score:.3f}</div>
+                <div class="source-detail-meta">{short_name} • Page {page_num}</div>
                 <div class="source-detail-text">{doc}</div>
             </div>
         </details>
@@ -571,7 +507,7 @@ with st.sidebar:
         <div class="stat-row">Chunks indexés <strong>{doc_count}</strong></div>
         <div class="stat-row">Modèle LLM <strong>{Config.LLM_MODEL}</strong></div>
         <div class="stat-row">Recherche <strong>Hybride (BM25 + Dense)</strong></div>
-        <div class="stat-row">Re-ranking <strong>CrossEncoder</strong></div>
+        <div class="stat-row">Embeddings <strong>E5 multilingue</strong></div>
         <div class="stat-row">GraphRAG nœuds <strong>{graph_stats["nodes"]}</strong></div>
         <div class="stat-row">GraphRAG relations <strong>{graph_stats["edges"]}</strong></div>
         """, unsafe_allow_html=True)
@@ -691,7 +627,7 @@ if prompt:
 
             # Étape 4 : Génération
             def _pipeline_bar(active: int):
-                labels = ["Reformulation", "Recherche hybride", "Re-classement", "Génération"]
+                labels = ["Reformulation", "Recherche hybride", "Génération"]
                 html = '<div class="pipeline-bar">'
                 for i, label in enumerate(labels):
                     cls = "step-done" if i < active else ("step-active" if i == active else "step-wait")
@@ -700,7 +636,7 @@ if prompt:
                 return html
 
             if progress_placeholder:
-                progress_placeholder.markdown(_pipeline_bar(3), unsafe_allow_html=True)
+                progress_placeholder.markdown(_pipeline_bar(2), unsafe_allow_html=True)
 
             try:
                 stream = generate_response_stream(
@@ -711,7 +647,7 @@ if prompt:
                 response = st.write_stream(stream)
 
                 if progress_placeholder:
-                    progress_placeholder.markdown(_pipeline_bar(4), unsafe_allow_html=True)
+                    progress_placeholder.markdown(_pipeline_bar(3), unsafe_allow_html=True)
             except Exception as e:
                 st.error(f"Erreur lors de la génération de la réponse : {e}")
                 response = "Une erreur technique s'est produite."

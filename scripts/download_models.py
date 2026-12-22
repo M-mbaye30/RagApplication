@@ -24,8 +24,8 @@ print("📥 Téléchargement des modèles Hugging Face...")
 print(f"📁 Répertoire de cache: {cache_dir}")
 
 try:
-    model_name = "sentence-transformers/all-MiniLM-L6-v2"
-    local_model_path = cache_dir / "all-MiniLM-L6-v2"
+    model_name = "intfloat/multilingual-e5-small"
+    local_model_path = cache_dir / "multilingual-e5-small"
     print(f"⏳ Téléchargement de {model_name}...")
 
     model = SentenceTransformer(model_name, device="cpu")

@@ -5,6 +5,9 @@ from typing import List, Dict
 from openai import OpenAI
 from dotenv import load_dotenv
 
+from src.config import Config
+from src.rag.llm import completion_params
+
 load_dotenv()
 
 _client = OpenAI()
@@ -39,13 +42,11 @@ def rewrite_query(query: str, history: List[Dict]) -> str:
 
     try:
         response = _client.chat.completions.create(
-            model="gpt-4o-mini",
             messages=[{
                 "role": "user",
                 "content": _PROMPT.format(history=history_text, query=query)
             }],
-            temperature=0.0,
-            max_tokens=150,
+            **completion_params(Config.LLM_MODEL, max_tokens=150, temperature=0.0),
         )
         rewritten = response.choices[0].message.content.strip()
         return rewritten if rewritten else query

@@ -16,12 +16,20 @@ class Config:
     CHROMA_PATH = "./vectorstore"
     
     # Configuration LLM
-    LLM_MODEL = "gpt-4o-mini"
-    RERANKER_URL = os.getenv("RERANKER_URL", "http://localhost:5000/rerank")
+    # gpt-4o-mini est arrêté par OpenAI le 14 janvier 2027 ; gpt-6-luna est le remplaçant recommandé.
+    LLM_MODEL = os.getenv("LLM_MODEL", "gpt-6-luna")
+    # Effort de raisonnement des modèles récents ("none" = réponse la plus rapide).
+    LLM_REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT", "none")
+    # Re-classement facultatif : vide = désactivé. Sur nos questions en français, il dégrade
+    # le classement obtenu avec multilingual-e5-small (voir README, Évaluation).
+    RERANKER_URL = os.getenv("RERANKER_URL", "")
 
-    # Seuil de similarité vectorielle (distance cosinus ChromaDB : 0=identique, 2=opposé)
-    # En dessous de ce seuil = pertinent, au-dessus = non pertinent
-    SIMILARITY_THRESHOLD = float(os.getenv("SIMILARITY_THRESHOLD", "0.8"))
+    RERANKER_TIMEOUT = float(os.getenv("RERANKER_TIMEOUT", "10"))
+
+    # Nombre de passages : par moteur de recherche, envoyés au re-classement, puis au LLM
+    RETRIEVAL_K = int(os.getenv("RETRIEVAL_K", "15"))
+    RERANK_K = int(os.getenv("RERANK_K", "10"))
+    CONTEXT_K = int(os.getenv("CONTEXT_K", "5"))
 
     # GraphRAG — chemin vers le graphe de connaissances pré-construit
     GRAPH_PATH = os.getenv("GRAPH_PATH", "./knowledge_graph/graph.json")

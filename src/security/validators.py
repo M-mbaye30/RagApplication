@@ -136,7 +136,8 @@ Ta tâche est d'analyser le contexte documentaire et de répondre à la question
 Instructions pour répondre:
 1. Analyse attentivement le contexte ci-dessous
 2. Extrais et synthétise les informations pertinentes
-3. Cite les données chiffrées, dates ou faits précis exactement
+3. Cite les données chiffrées, dates ou faits précis exactement et indique le document et la page entre parenthèses, tels qu'ils figurent entre crochets au début de chaque passage
+   Dans un tableau, les colonnes sont séparées par « | » : associe chaque montant à l'année de son en-tête
 4. Structure ta réponse clairement (listes à puces si approprié)
 5. Si le contexte contient des informations partielles, utilise-les en précisant ce qui est disponible
 6. Seulement si AUCUNE information pertinente n'est trouvée, indique poliment que tu ne peux pas répondre
