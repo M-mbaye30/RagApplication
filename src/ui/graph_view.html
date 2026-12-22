@@ -1,0 +1,211 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Source Sans", "Source Sans Pro", system-ui, sans-serif; color: #17231E; }
+  #wrap { position: relative; height: __HEIGHT__px; border: 1px solid #DCE4DF; border-radius: 8px; overflow: hidden; background: #FBFCFB; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  canvas:focus-visible { outline: 2px solid #0F6B4F; outline-offset: -2px; }
+  #tools { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; }
+  button { font: inherit; min-width: 36px; height: 36px; padding: 0 10px; border: 1px solid #C9D4CE; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
+  button:hover { border-color: #0F6B4F; color: #0F6B4F; }
+  button:focus-visible { outline: 2px solid #0F6B4F; outline-offset: 1px; }
+  #panel { position: absolute; top: 12px; right: 12px; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 72px); overflow: auto; background: #fff; border: 1px solid #C9D4CE; border-radius: 8px; padding: 14px 16px; box-shadow: 0 4px 16px rgba(23,35,30,.10); }
+  #panel[hidden] { display: none; }
+  #panel h2 { font-size: 16px; line-height: 1.3; margin: 0 40px 2px 0; overflow-wrap: anywhere; }
+  #panel p { margin: 0 0 10px; color: #52625A; }
+  #panel ul { list-style: none; margin: 0; padding: 0; }
+  #panel li { border-top: 1px solid #E8EEEA; padding: 8px 0; overflow-wrap: anywhere; }
+  #panel small { display: block; color: #52625A; font-size: 13px; }
+  #close { position: absolute; top: 8px; right: 8px; border: 0; }
+</style>
+<div id="wrap">
+  <canvas id="c" tabindex="0" role="img" aria-label="Graphe des entités et de leurs relations. La liste des relations est disponible sous forme de tableau."></canvas>
+  <div id="tools">
+    <button id="in" aria-label="Agrandir">+</button>
+    <button id="out" aria-label="Réduire">−</button>
+    <button id="fit">Recentrer</button>
+  </div>
+  <div id="panel" hidden>
+    <button id="close" aria-label="Fermer">✕</button>
+    <h2></h2><p></p><ul></ul>
+  </div>
+</div>
+<script>
+const { nodes, edges } = __DATA__;
+const $ = id => document.getElementById(id);
+const canvas = $("c"), ctx = canvas.getContext("2d"), panel = $("panel");
+const FONT = '"Source Sans", "Source Sans Pro", system-ui, sans-serif';
+let W = 0, H = 0, scale = 1, ox = 0, oy = 0, hover = -1, selected = -1, drag = null, pinch = 0;
+const near = nodes.map((_, i) => new Set([i]));
+edges.forEach(e => { near[e.s].add(e.t); near[e.t].add(e.s); });
+const maxDegree = Math.max(1, ...nodes.map(n => n.degree));
+nodes.forEach(n => {
+  n.r = 5 + 13 * Math.sqrt(n.degree / maxDegree);
+  n.short = n.name.length > 34 ? n.name.slice(0, 32).trimEnd() + "…" : n.name;
+});
+const order = nodes.map((_, i) => i).sort((a, b) => (nodes[b].focus - nodes[a].focus) || nodes[b].degree - nodes[a].degree);
+const X = n => n.x * scale + ox, Y = n => n.y * scale + oy;
+
+function fit() {
+  const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  // Étirer le tracé aux proportions du cadre pour utiliser toute la largeur.
+  const sx = (W - 170) / ((x1 - x0) || 1), sy = (H - 110) / ((y1 - y0) || 1);
+  if (!fit.done) {
+    const stretch = Math.min(2.2, Math.max(1, sx / sy));
+    nodes.forEach(n => n.x *= stretch);
+    fit.done = true;
+    return fit();
+  }
+  scale = nodes.length > 1 ? Math.min(sx, sy) : 1;
+  ox = W / 2 - (x0 + x1) / 2 * scale; oy = (H - 20) / 2 - (y0 + y1) / 2 * scale;
+  fit.scale = scale;
+  if (!fit.spread) { fit.spread = true; spread(); }
+}
+// Écarte les points qui se touchent.
+function spread() {
+  for (let pass = 0; pass < 60; pass++)
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j], dx = (b.x - a.x) * scale || .1, dy = (b.y - a.y) * scale || .1;
+      const d = Math.hypot(dx, dy), gap = a.r + b.r + 16;
+      if (d < gap) { const m = (gap - d) / d / 2 / scale; a.x -= dx * m; a.y -= dy * m; b.x += dx * m; b.y += dy * m; }
+    }
+}
+function resize() {
+  const box = canvas.getBoundingClientRect(), ratio = devicePixelRatio || 1;
+  if (!box.width) return;
+  W = box.width; H = box.height;
+  canvas.width = W * ratio; canvas.height = H * ratio;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  fit(); draw();
+}
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  const active = hover >= 0 ? hover : selected, set = active >= 0 ? near[active] : null;
+  const zoom = Math.min(1.6, Math.max(.7, Math.sqrt(scale / fit.scale)));
+  const boxes = [];
+  // Garder dans le cadre les noms dont le point est visible.
+  const inside = (x, w) => x + w / 2 < 0 || x + w / 2 > W ? x : Math.max(4, Math.min(W - w - 4, x));
+  const names = [];
+  const free = (x, y, w, h, list = boxes) => !list.some(b => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]);
+
+  for (const e of edges) {
+    const a = nodes[e.s], b = nodes[e.t], on = active >= 0 && (e.s === active || e.t === active);
+    const ax = X(a), ay = Y(a), bx = X(b), by = Y(b), d = Math.hypot(bx - ax, by - ay) || 1;
+    const ux = (bx - ax) / d, uy = (by - ay) / d, r = b.r * zoom + 3;
+    const ex = bx - ux * r, ey = by - uy * r;
+    ctx.globalAlpha = set && !on ? .15 : 1;
+    ctx.strokeStyle = ctx.fillStyle = on ? "#17231E" : "#A9B8B0";
+    ctx.lineWidth = on ? 1.6 : 1;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - ux * 7 - uy * 3.5, ey - uy * 7 + ux * 3.5);
+    ctx.lineTo(ex - ux * 7 + uy * 3.5, ey - uy * 7 - ux * 3.5); ctx.fill();
+  }
+  nodes.forEach((n, i) => {
+    ctx.globalAlpha = set && !set.has(i) ? .18 : 1;
+    ctx.fillStyle = n.color; ctx.beginPath(); ctx.arc(X(n), Y(n), n.r * zoom, 0, 7); ctx.fill();
+    ctx.lineWidth = i === selected || n.focus ? 3 : 1.5;
+    ctx.strokeStyle = i === selected || n.focus ? "#17231E" : "#fff"; ctx.stroke();
+    if (n.r * zoom > 7) boxes.push([X(n) - n.r * zoom, Y(n) - n.r * zoom, 2 * n.r * zoom, 2 * n.r * zoom]);
+  });
+  // Noms des entités : les plus reliées d'abord, sans chevauchement.
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  const list = active >= 0 ? [active, ...order.filter(i => i !== active && set.has(i))] : order;
+  for (const [rank, i] of list.entries()) {
+    const n = nodes[i], strong = n.focus || i === active;
+    ctx.font = `${strong ? 600 : 400} ${strong ? 14 : 13}px ${FONT}`;
+    const w = ctx.measureText(n.short).width + 6, gap = n.r * zoom + 10;
+    const spot = [[-w / 2, gap], [-w / 2, -gap], [gap - 4, 0], [4 - gap - w, 0]].map(([dx, dy]) => [inside(X(n) + dx, w), Y(n) + dy - 8])
+      // Les entités principales sont toujours nommées, même au-dessus d'un petit point.
+      .reduce((best, [x, y]) => best || (x > 2 && x + w < W - 2 && free(x, y, w, 16) ? [x, y] : null), null) ||
+      (rank < 14 && free(X(n) - w / 2, Y(n) + gap - 8, w, 16, names) ? [inside(X(n) - w / 2, w), Y(n) + gap - 8] : null);
+    if (!spot && i !== active) continue;
+    const [x, y] = spot || [X(n) - w / 2, Y(n) + gap - 8];
+    boxes.push([x, y, w, 16]); names.push([x, y, w, 16]);
+    ctx.globalAlpha = 1; ctx.lineWidth = 4; ctx.strokeStyle = "#FBFCFB"; ctx.fillStyle = "#17231E";
+    ctx.strokeText(n.short, x + w / 2, y + 8); ctx.fillText(n.short, x + w / 2, y + 8);
+  }
+  // Noms des relations : toujours sur un petit graphe, sinon pour l'entité active.
+  ctx.font = `italic 12px ${FONT}`;
+  for (const e of edges) {
+    if (active >= 0 ? e.s !== active && e.t !== active : edges.length > 24 && scale < fit.scale * 2) continue;
+    const a = nodes[e.s], b = nodes[e.t], w = ctx.measureText(e.label).width + 6;
+    if (Math.hypot(X(a) - X(b), Y(a) - Y(b)) < w * .7) continue;
+    const spot = [.5, .62, .38].map(k => [X(a) + (X(b) - X(a)) * k - w / 2, Y(a) + (Y(b) - Y(a)) * k - 7])
+      .find(([x, y]) => free(x, y, w, 14));
+    if (!spot) continue;
+    boxes.push([...spot, w, 14]);
+    ctx.lineWidth = 4; ctx.strokeStyle = "#FBFCFB"; ctx.fillStyle = "#43534B";
+    ctx.strokeText(e.label, spot[0] + w / 2, spot[1] + 7); ctx.fillText(e.label, spot[0] + w / 2, spot[1] + 7);
+  }
+  ctx.globalAlpha = 1;
+}
+function select(i) {
+  selected = i; panel.hidden = i < 0;
+  if (i >= 0) {
+    const n = nodes[i], mine = edges.filter(e => e.s === i || e.t === i);
+    panel.querySelector("h2").textContent = n.name;
+    panel.querySelector("p").textContent = `${n.type}, ${n.total} relation${n.total > 1 ? "s" : ""}` +
+      (mine.length < n.total ? ` dont ${mine.length} affichée${mine.length > 1 ? "s" : ""}` : "");
+    panel.querySelector("ul").replaceChildren(...mine.map(e => {
+      const li = document.createElement("li"), verb = document.createElement("em"), ref = document.createElement("small");
+      verb.textContent = ` ${e.label} `; ref.textContent = e.ref;
+      li.append(nodes[e.s].name, verb, nodes[e.t].name, ref); return li;
+    }));
+    panel.scrollTop = 0;
+  }
+  draw();
+}
+function at(x, y) {
+  let best = -1, dist = 1e9;
+  nodes.forEach((n, i) => { const d = Math.hypot(X(n) - x, Y(n) - y); if (d < Math.max(n.r + 6, 14) && d < dist) { best = i; dist = d; } });
+  return best;
+}
+function zoomAt(x, y, k) {
+  const next = Math.min(fit.scale * 8, Math.max(fit.scale * .5, scale * k)); k = next / scale;
+  ox = x - (x - ox) * k; oy = y - (y - oy) * k; scale = next; draw();
+}
+const pos = e => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+const pointers = new Map();
+canvas.onpointerdown = e => {
+  canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, pos(e));
+  const [x, y] = pos(e); drag = { x, y, node: at(x, y), moved: false }; pinch = 0;
+};
+canvas.onpointermove = e => {
+  const [x, y] = pos(e);
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [x, y]);
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch);
+    pinch = d; if (drag) drag.moved = true; return;
+  }
+  if (!drag) { const i = at(x, y); if (i !== hover) { hover = i; canvas.style.cursor = i < 0 ? "grab" : "pointer"; draw(); } return; }
+  if (Math.hypot(x - drag.x, y - drag.y) < 4 && !drag.moved) return;
+  const dx = x - drag.x, dy = y - drag.y; drag.moved = true; drag.x = x; drag.y = y;
+  if (drag.node >= 0) { nodes[drag.node].x += dx / scale; nodes[drag.node].y += dy / scale; } else { ox += dx; oy += dy; }
+  draw();
+};
+canvas.onpointerup = canvas.onpointercancel = e => {
+  pointers.delete(e.pointerId); pinch = 0;
+  if (drag && !drag.moved && e.type === "pointerup") select(drag.node);
+  if (!pointers.size) drag = null;
+};
+canvas.onpointerleave = () => { if (hover >= 0) { hover = -1; draw(); } };
+// Molette seule : défilement de la page. Ctrl + molette (ou pincement du pavé tactile) : zoom.
+canvas.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoomAt(...pos(e), Math.exp(-e.deltaY / 300)); }, { passive: false });
+canvas.onkeydown = e => {
+  const step = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key];
+  if (step) { ox += step[0]; oy += step[1]; draw(); e.preventDefault(); }
+  if (e.key === "+") zoomAt(W / 2, H / 2, 1.3);
+  if (e.key === "-") zoomAt(W / 2, H / 2, 1 / 1.3);
+  if (e.key === "Escape") select(-1);
+};
+$("in").onclick = () => zoomAt(W / 2, H / 2, 1.4);
+$("out").onclick = () => zoomAt(W / 2, H / 2, 1 / 1.4);
+$("fit").onclick = () => { fit(); draw(); };
+$("close").onclick = () => select(-1);
+new ResizeObserver(resize).observe(canvas);
+document.fonts.ready.then(draw);
+</script>

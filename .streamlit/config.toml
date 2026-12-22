@@ -1,0 +1,15 @@
+[theme]
+base = "light"
+primaryColor = "#0F6B4F"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F6F4"
+textColor = "#17231E"
+borderColor = "#DCE4DF"
+baseRadius = "0.5rem"
+headingFontSizes = ["2rem", "1.5rem", "1.25rem", "1.1rem", "1rem", "1rem"]
+
+[client]
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false

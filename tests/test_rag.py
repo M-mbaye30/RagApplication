@@ -89,3 +89,40 @@ def test_keyword_search_finds_expected_passages():
         for q in questions
     )
     assert found >= 25
+
+
+def test_graph_merges_spellings_and_keeps_pages():
+    from knowledge_graph.graph import build_graph
+
+    triplets = [
+        {"sujet": "Etat", "type_sujet": "ACTEUR", "relation": "CONCERNE", "objet": "dette", "type_objet": "CONCEPT"},
+        {"sujet": "État", "type_sujet": "ACTEUR", "relation": "GERE", "objet": "Dette", "type_objet": "CONCEPT"},
+    ]
+    G = build_graph([{"metadata": {"source": "a.pdf", "page": 3}, "triplets": triplets}])
+    assert "État" in G and len(G) == 2
+    assert [(d["label"], d["page"]) for *_, d in G.edges(data=True)] == [("CONCERNE / GERE", 3)]
+
+
+def test_graph_entities_match_whole_words():
+    from src.rag.graph_retrieval import find_entities, load_graph
+
+    G = load_graph(str(ROOT / "knowledge_graph/graph.json"))
+    assert "FMI" in find_entities("Quel est le rôle du FMI ?", G)
+    assert "État" not in find_entities("C'était comment en 2024 ?", G)
+
+
+def test_graph_views_stay_connected_and_limited():
+    import networkx as nx
+
+    from src.rag.graph_retrieval import load_graph
+    from src.ui.graph_view import around, overview
+
+    G = load_graph(str(ROOT / "knowledge_graph/graph.json"))
+    for H in (overview(G, 60), around(G, "FMI", 2, 60)):
+        assert 1 < len(H) <= 60 and nx.is_weakly_connected(H)
+
+
+def test_source_html_is_escaped():
+    from src.ui.style import passage_html
+
+    assert "<script>" not in passage_html("[doc, page 1]\n<script>alert(1)</script>")

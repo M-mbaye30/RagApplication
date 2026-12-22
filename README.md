@@ -25,8 +25,15 @@ graph LR
 
 - **Tableaux** : chaque morceau de tableau répète son titre, ses années et sa rubrique. Sans cela, une ligne comme « Déficit budgétaire -1 156,3 -756,0 -813,4 » ne dit plus à quelle année correspond chaque montant.
 - **BM25 français** : accents, mots vides et pluriels simples sont normalisés.
-- **Graphe** : 1 503 entités et 1 186 relations extraites par LLM, interrogées avec NetworkX.
+- **Graphe** : 1 453 entités et 1 176 relations extraites par LLM, interrogées avec NetworkX. Chaque relation renvoie à la page du document.
 - **Sécurité** : détection d'injections de prompt, nettoyage des entrées, séparation des données et des instructions.
+
+## Interface
+
+![Graphe de connaissances interactif](docs/graphe.png)
+
+- **Assistant** : réponse, passages sources (les tableaux restent lisibles) et graphe des relations transmises au modèle.
+- **Graphe de connaissances** : recherche d'une entité, voisinage à 1 ou 2 sauts, filtre par type, détail des relations avec leur page.
 
 ## Évaluation de la recherche
 
@@ -84,7 +91,7 @@ Tests : `pip install pytest && pytest`.
 
 | Chemin | Rôle |
 |---|---|
-| `app.py`, `pages/` | Interface Streamlit |
+| `app.py`, `views/`, `src/ui/` | Interface Streamlit et affichage du graphe |
 | `src/api.py` | API REST FastAPI |
 | `src/ingestion/` | Découpage des PDF |
 | `src/rag/` | Recherche, graphe, reformulation, génération |

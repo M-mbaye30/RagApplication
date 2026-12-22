@@ -45,7 +45,7 @@ class Config:
     
     # Exemples de questions affichées dans l'interface
     SAMPLE_QUESTIONS = [
-        "Quelle est la stratégie de gestion de la dette à moyen terme?",
-        "Quels sont les principaux objectifs du DPBEP 2026-2028?",
-        "Donnez-moi un résumé des orientations budgétaires",
+        "Quel est le déficit budgétaire prévu pour 2026\u00a0?",
+        "Quelle stratégie de gestion de la dette est recommandée\u00a0?",
+        "Quel est le rôle du FMI dans la stratégie de la dette\u00a0?",
     ]

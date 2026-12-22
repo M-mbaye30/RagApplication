@@ -1,7 +1,14 @@
-# pages/documentation.py
 """Page de documentation du projet KNOW-SN RAG"""
 
+from collections import Counter
+
 import streamlit as st
+
+from src.config import Config
+from src.rag.graph_retrieval import load_graph
+
+G = load_graph(Config.GRAPH_PATH)
+TYPES = Counter(d.get("type") for _, d in G.nodes(data=True))
 
 st.title("Documentation Technique")
 st.markdown("### Système GraphRAG de Recherche Documentaire par IA")
@@ -94,23 +101,23 @@ des documents. Il complète la recherche vectorielle en apportant un raisonnemen
 
 col1, col2, col3, col4 = st.columns(4)
 with col1:
-    st.metric("Nœuds", "1 503", help="Entités extraites (ACTEUR, CONCEPT, STRATEGIE, DOCUMENT)")
+    st.metric("Nœuds", G.number_of_nodes(), help="Entités extraites (ACTEUR, CONCEPT, STRATEGIE, DOCUMENT)")
 with col2:
-    st.metric("Relations", "1 186", help="Triplets (sujet → relation → objet)")
+    st.metric("Relations", G.number_of_edges(), help="Triplets (sujet → relation → objet)")
 with col3:
     st.metric("Chunks traités", "293", help="Passages ayant servi à l'extraction")
 with col4:
     st.metric("Sauts (hops)", "2", help="Distance de traversal à chaque requête")
 
-st.markdown("""
+st.markdown(f"""
 **Types d'entités extraites**
 
 | Type | Nombre | Exemples |
 |------|--------|---------|
-| CONCEPT | 1 036 | Dette publique, PIB, Taux d'intérêt, Eurobond |
-| ACTEUR | 199 | CNDP, DDP, UEMOA, FMI, BCEAO, PETROSEN |
-| STRATEGIE | 142 | SDMT, Agenda 2050, Stratégie de financement |
-| DOCUMENT | 126 | DPBEP, Loi de finances, SDMT 2026-2028 |
+| CONCEPT | {TYPES["CONCEPT"]} | Dette publique, PIB, Taux d'intérêt, Eurobond |
+| ACTEUR | {TYPES["ACTEUR"]} | CNDP, DDP, UEMOA, FMI, BCEAO, PETROSEN |
+| STRATEGIE | {TYPES["STRATEGIE"]} | SDMT, Agenda 2050, Stratégie de financement |
+| DOCUMENT | {TYPES["DOCUMENT"]} | DPBEP, Loi de finances, SDMT 2026-2028 |
 
 **Pourquoi 2 sauts ?**
 """)
@@ -154,7 +161,8 @@ st.markdown("""
 1. Chaque chunk de document est envoyé à GPT-4o-mini avec un prompt d'extraction structuré
 2. Le modèle retourne des triplets JSON : `{sujet, type_sujet, relation, objet, type_objet}`
 3. Les triplets sont stockés dans `triplets.jsonl` (reprise automatique en cas d'interruption)
-4. NetworkX construit le graphe dirigé et l'exporte dans `graph.json`
+4. NetworkX fusionne les variantes d'écriture (« Etat », « État »), garde la page d'origine de chaque
+   relation et exporte le graphe dans `graph.json`
 
 À chaque requête, le graphe est chargé en mémoire une seule fois (cache module-level) puis
 interrogé via `nx.single_source_shortest_path_length(G, seed_node, cutoff=2)`.

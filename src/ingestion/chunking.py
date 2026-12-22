@@ -38,6 +38,8 @@ class Chunk:
 
 def _cells(line: str) -> List[str]:
     """Sépare une ligne en cellules (au moins deux espaces entre colonnes)."""
+    # Dernières colonnes « 2028 2026-2028 » parfois séparées par un seul espace.
+    line = re.sub(r"(20\d\d) (?=20\d\d(?:-20\d\d)?\s*$)", r"\1  ", line)
     return [c.strip() for c in re.split(r"\s{2,}", line.strip()) if c.strip()]
 
 
