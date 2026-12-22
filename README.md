@@ -2,9 +2,7 @@
 
 Assistant qui répond en français aux questions sur les documents budgétaires officiels du Sénégal, en citant le document et la page.
 
-**Démo :** https://know-sn-rag-861961046598.europe-west1.run.app/
-
-> La démo exécute encore la version d'avril 2026. Les améliorations de décembre 2026 décrites ici ne sont pas encore déployées.
+**[Tester la démo en ligne](https://know-sn-rag-861961046598.europe-west1.run.app/)**
 
 Documents couverts : DPBEP 2026-2028 (85 pages) et stratégie de gestion de la dette à moyen terme 2026-2028.
 
@@ -30,10 +28,15 @@ graph LR
 
 ## Interface
 
-![Graphe de connaissances interactif](docs/graphe.png)
+**Assistant** : réponse, passages sources (les tableaux restent lisibles) et graphe des relations transmises au modèle. Les entités de la question sont cerclées de noir.
 
-- **Assistant** : réponse, passages sources (les tableaux restent lisibles) et graphe des relations transmises au modèle.
-- **Graphe de connaissances** : recherche d'une entité, voisinage à 1 ou 2 sauts, filtre par type, détail des relations avec leur page.
+![Assistant : réponse sourcée et graphe des relations transmises au modèle](docs/capture-assistant.png)
+
+**Graphe de connaissances** : vue d'ensemble, recherche d'une entité, voisinage à 1 ou 2 sauts, filtre par type, détail des relations avec leur page.
+
+![Graphe de connaissances : vue d'ensemble](docs/graphe.png)
+
+![Graphe de connaissances centré sur PETROSEN, avec le détail de ses relations et leur page](docs/capture-graphe-petrosen.png)
 
 ## Évaluation de la recherche
 
